@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log in · MERN Practice</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  html, body { height: 100%; }
+  body {
+    background: var(--yellow); color: var(--dark);
+    display: grid; place-items: center; padding: 24px 16px;
+  }
+  .login {
+    width: 100%; max-width: 420px; background: #fff; border-radius: 28px;
+    padding: clamp(24px, 5vw, 40px); box-shadow: 0 14px 0 rgba(0,0,0,.16);
+  }
+  .brand { font: 700 24px var(--title); margin-bottom: 18px; display: flex; gap: 8px; }
+  .brand i { width: 14px; height: 32px; border-radius: 4px; display: inline-block; }
+  h1 { font-size: 34px; }
+  .login p { color: #4a4a5a; margin-bottom: 22px; }
+  label { display: block; font-weight: 600; margin: 14px 0 6px; }
+  input {
+    width: 100%; min-height: 48px; padding: 10px 14px; font: 16px "Inter", system-ui, sans-serif;
+    border: 2px solid #d9d9e3; border-radius: 12px; background: #fafafc; color: var(--dark);
+  }
+  input:focus { border-color: var(--post); outline: none; background: #fff; }
+  .btn { width: 100%; margin-top: 22px; font-size: 17px; background: var(--dark); }
+  .msg { min-height: 24px; margin: 14px 0 0; color: #b3122f; font-weight: 600; }
+  .note { font-size: 14px; color: #6a6a7a; margin: 18px 0 0 !important; }
+</style>
+</head>
+<body>
+<main class="login">
+  <div class="brand" aria-hidden="true">
+    <i style="background:#ffd23f"></i><i style="background:#2f6bff"></i><i style="background:#00b37a"></i><i style="background:#22c3e6"></i>
+  </div>
+  <h1>MERN Practice</h1>
+  <p>This site is private. Log in with the account you were given.</p>
+
+  <form id="form" novalidate>
+    <label for="username">Username</label>
+    <input id="username" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" required>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button class="btn" id="go" type="submit">Log in</button>
+    <p class="msg" id="msg" role="alert"></p>
+  </form>
+  <p class="note">No account? Ask the person who runs this site to create one for you.</p>
+</main>
+
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  // only go back to a page on this site
+  const next = (params.get("next") || "/").startsWith("/") && !(params.get("next") || "").startsWith("//") ? params.get("next") || "/" : "/";
+
+  // already logged in? go straight in
+  fetch("/api/auth/me").then((r) => { if (r.ok) location.replace(next); }).catch(() => {});
+
+  $("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const username = $("username").value.trim();
+    const password = $("password").value;
+    if (!username || !password) { $("msg").textContent = "Enter your username and password"; return; }
+    $("go").disabled = true;
+    $("go").textContent = "Logging in…";
+    $("msg").textContent = "";
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) { location.replace(next); return; }
+      $("msg").textContent = data.error || "Could not log in";
+      $("password").value = "";
+      $("password").focus();
+    } catch {
+      $("msg").textContent = "Can't reach the server. Is it running?";
+    }
+    $("go").disabled = false;
+    $("go").textContent = "Log in";
+  });
+  $("username").focus();
+}
+</script>
+</body>
+</html>

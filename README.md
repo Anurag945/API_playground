@@ -1,33 +1,79 @@
-# API Playground
+# MERN Practice
 
-A colourful, interactive website for learning REST APIs with Node.js and Express.
-The site has a real API inside it, so every button sends a real request.
+A colourful, interactive site for learning the MERN stack by writing real code.
+
+- **4 subjects, 22 lessons, 56 coding challenges**: JavaScript → Node + Express → MongoDB → React
+- Each lesson has a short explanation, coding challenges that check your code automatically, and a quiz
+- Progress and your code are saved in your browser
+- **API Playground**: send real requests to a live Express + MongoDB API
 
 ## Run it on your computer
 
 ```
 cd api-learning-site
 npm install
+npm run create-admin   # first time only: make your admin login
 npm start
 ```
 
-Open **http://localhost:5050** in your browser.
+Open **http://localhost:5050** and log in.
 
-While you're editing `server.js`, use `npm run dev` instead. The server restarts each time you save.
+## Private: login required
+
+The whole site is private. Visitors who aren't logged in see only the login page, and there's no sign-up.
+- **Admin panel** (`/admin.html`): add people, give them a new password, turn accounts off and on, delete them.
+- Each person can change their own password on **My account** (click your name in the top bar).
+- Passwords are stored as scrypt hashes, never as text. Logins use a signed, HttpOnly cookie that lasts 7 days.
+- After 5 wrong passwords, that username is blocked for 10 minutes from that IP address.
+- `npm run create-admin` makes or repairs an admin from the terminal, for example if you forget your password.
+
+Needs two settings in `.env`: `MONGODB_URI` (logins are stored in MongoDB) and `SESSION_SECRET`.
+
+While you're editing files, use `npm run dev` instead. It restarts the server every time you save.
+
+## Connect MongoDB Atlas (free)
+
+Without a database, the Playground keeps students in memory, so they disappear whenever the server restarts.
+To save them for real:
+
+1. Sign up at **mongodb.com/atlas** and create a free **M0** cluster.
+2. **Database Access** → add a database user with a username and password. Write them down.
+3. **Network Access** → *Add IP Address* → *Allow access from anywhere* (`0.0.0.0/0`). Vercel needs this.
+4. **Database** → *Connect* → *Drivers* → copy the connection string. It looks like
+   `mongodb+srv://USER:<db_password>@cluster0.xxxxx.mongodb.net/?retryWrites=true&w=majority`
+5. In this folder, copy `.env.example` to a new file called `.env`, paste your string after `MONGODB_URI=`,
+   replace `<db_password>` with your password, and add a database name after `.net/`, for example `.net/mern_practice?`.
+6. Restart with `npm start`. The terminal should say `Database: MongoDB`.
+
+`.env` is listed in `.gitignore`, so your password never goes to GitHub.
+
+**On Vercel:** Project → Settings → Environment Variables → add `MONGODB_URI` with the same value, then redeploy.
 
 ## What's inside
 
 | File | What it does |
 |---|---|
-| `server.js` | The Express server: serves the website **and** the API under `/api` |
-| `public/index.html` | The page layout |
-| `public/style.css` | The colours and design |
-| `public/app.js` | The interactive parts (playground, missions, quiz), which call the API with `fetch()` |
+| `server.js` | Express server: login, admin API, the site, and the `/api` routes |
+| `lib/auth.js`, `lib/passwords.js` | Login cookies, password hashing, admin checks, brute-force block |
+| `models/User.js` | Who can log in (the `users` collection) |
+| `models/Student.js` | The Mongoose model for the Playground's `students` collection |
+| `scripts/create-admin.js` | `npm run create-admin`: make an admin from the terminal |
+| `public/` | **Open to everyone:** only `login.html`, `style.css` and `vendor/` (React + Babel) |
+| `private/` | **Login required:** everything else |
+| `private/index.html` | Home page: subjects and progress |
+| `private/learn.html`, `learn.js`, `learn.css` | Lesson pages (`learn.html#express-3` = Express, Lesson 3) |
+| `private/admin.html`, `admin.js` | Admin panel |
+| `private/account.html` | Change your own password |
+| `private/content/*.js` | **All lessons, challenges and quizzes.** Edit these to add your own |
+| `private/runner.js`, `worker.js`, `shims/` | Run challenge code in the browser and check it with tests |
+| `private/playground.html`, `app.js` | The API Playground |
+| `private/selftest.html` | Checks that every challenge's solution passes and every starter fails. Open it after editing content |
 
 ## API routes
 
 | Method | URL | What it does |
 |---|---|---|
+| GET | `/api/info` | Which database is in use |
 | GET | `/api/students` | All students |
 | GET | `/api/students/:id` | One student (404 if missing) |
 | POST | `/api/students` | Create a student (body: name, age, course) |
@@ -35,19 +81,13 @@ While you're editing `server.js`, use `npm run dev` instead. The server restarts
 | DELETE | `/api/students/:id` | Delete a student |
 | GET | `/api/hello/:name` | Greeting (route parameter) |
 | GET | `/api/add?a=5&b=3` | Adds two numbers (query parameters) |
-| POST | `/api/reset` | Puts the data back to the start |
+| POST | `/api/reset` | Puts the 3 starting students back |
 
-Data is kept in memory, so it resets whenever the server restarts.
+## Hosting
 
-## Live site (Vercel)
+This repo deploys to Vercel. `server.js` exports the Express `app` for Vercel and only calls `app.listen()`
+when you run it yourself.
 
-**https://api-playground-neon.vercel.app**
-
-This GitHub repo is connected to Vercel, so every `git push` to `main` deploys a new version automatically.
-
-`server.js` exports the Express `app` (Vercel runs it as a serverless function) and only calls
-`app.listen()` when you run it yourself with `npm start`. Vercel serves the `public/` folder directly.
-
-**Note:** On Vercel, the in-memory student list can reset at any time, because Vercel starts and stops
-server instances on its own. A student you just added may disappear. That's expected: real apps
-store data in a database such as MongoDB, which is the next thing to learn.
+Vercel needs both `MONGODB_URI` and `SESSION_SECRET` under Project → Settings → Environment Variables.
+Vercel serves `public/` straight from its CDN without asking the server, which is why the private pages
+live in `private/` instead.

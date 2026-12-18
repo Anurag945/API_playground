@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lessons · MERN Practice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="learn.css">
+</head>
+<body>
+<header class="topbar" id="topbar"></header>
+
+<section class="subject-band" id="band">
+  <div class="wrap">
+    <h1 id="subjectName">Loading lessons…</h1>
+    <p id="subjectBlurb"></p>
+    <div class="sprog"><div id="subjectBar"></div></div>
+    <p id="subjectStats" class="sstats"></p>
+  </div>
+</section>
+
+<div class="layout">
+  <aside class="side">
+    <div class="side-title">Lessons</div>
+    <ol id="chapterList" class="chapters scroll"></ol>
+  </aside>
+  <main class="learn-main" id="main"></main>
+</div>
+
+<script src="content/js.js"></script>
+<script src="content/express.js"></script>
+<script src="content/mongo.js"></script>
+<script src="content/react.js"></script>
+<script src="common.js"></script>
+<script src="runner.js"></script>
+<script src="learn.js"></script>
+</body>
+</html>

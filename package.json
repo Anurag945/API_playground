@@ -1,18 +1,25 @@
 {
-  "name": "api-playground",
+  "name": "mern-practice",
   "version": "1.0.0",
-  "description": "Interactive website for learning REST APIs with Express",
+  "description": "Interactive MERN practice: lessons, coding challenges and quizzes, plus a live Express + MongoDB API",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js"
+    "start": "node --env-file-if-exists=.env server.js",
+    "dev": "node --env-file-if-exists=.env --watch server.js",
+    "create-admin": "node --env-file-if-exists=.env scripts/create-admin.js"
   },
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "mongoose": "^9.13.6"
   },
   "engines": {
     "node": "22.x"
+  },
+  "devDependencies": {
+    "@babel/standalone": "^7.29.20",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   }
 }

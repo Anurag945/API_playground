@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My account · MERN Practice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="learn.css">
+</head>
+<body>
+<header class="topbar" id="topbar"></header>
+
+<section class="admin-band">
+  <h1 id="hello">My account</h1>
+  <p id="info"></p>
+</section>
+
+<div class="admin-wrap">
+  <section class="panel-card">
+    <h2>Change your password</h2>
+    <p class="sub">Use at least 8 characters. You'll be logged out on your other devices.</p>
+    <form id="pwForm" novalidate>
+      <label class="fld" for="currentPw">Current password</label>
+      <input class="inp" id="currentPw" type="password" autocomplete="current-password">
+      <label class="fld" for="newPw">New password</label>
+      <input class="inp" id="newPw" type="password" autocomplete="new-password">
+      <label class="fld" for="newPw2">New password again</label>
+      <input class="inp" id="newPw2" type="password" autocomplete="new-password">
+      <button class="btn go" type="submit" id="pwBtn" style="margin-top:18px">Change password</button>
+      <p class="form-msg" id="pwMsg" role="status"></p>
+    </form>
+  </section>
+  <section class="panel-card">
+    <h2>Log out</h2>
+    <p class="sub">Log out of this browser.</p>
+    <button class="btn ghost" type="button" id="outBtn">Log out</button>
+  </section>
+</div>
+
+<script src="content/js.js"></script>
+<script src="content/express.js"></script>
+<script src="content/mongo.js"></script>
+<script src="content/react.js"></script>
+<script src="common.js"></script>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  $("topbar").innerHTML = MP.topbar("account");
+  MP.me().then((u) => {
+    if (!u) return;
+    $("hello").textContent = `Hi, ${u.name}`;
+    $("info").textContent = `Username: ${u.username} · Role: ${u.role === "admin" ? "Admin" : "Student"}`;
+  });
+  $("outBtn").addEventListener("click", MP.logout);
+
+  $("pwForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msg = $("pwMsg");
+    msg.className = "form-msg";
+    if ($("newPw").value !== $("newPw2").value) { msg.textContent = "The two new passwords don't match"; return; }
+    $("pwBtn").disabled = true;
+    try {
+      const res = await fetch("/api/auth/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ current: $("currentPw").value, next: $("newPw").value }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Could not change password");
+      msg.className = "form-msg ok";
+      msg.textContent = "Password changed.";
+      $("pwForm").reset();
+    } catch (err) {
+      msg.textContent = err.message;
+    }
+    $("pwBtn").disabled = false;
+  });
+}
+</script>
+</body>
+</html>

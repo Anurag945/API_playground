@@ -1,0 +1,7 @@
+# Never upload secrets or local-only files to Vercel
+.env
+.env.*
+!.env.example
+node_modules
+.vercel
+scripts

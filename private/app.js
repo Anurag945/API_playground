@@ -154,6 +154,25 @@
     flowBusy = false;
     $("flowGet").disabled = $("flowPost").disabled = false;
   }
+  // who is logged in: add Admin / account / Log out to the menu
+  fetch("/api/auth/me").then((r) => (r.ok ? r.json() : null)).then((d) => {
+    if (!d) return;
+    const links = document.querySelector(".nav .links");
+    const add = (html) => links.insertAdjacentHTML("beforeend", html);
+    if (d.user.role === "admin") add(`<a href="/admin.html">Admin</a>`);
+    add(`<a href="/account.html">${esc(d.user.name)}</a>`);
+    add(`<a href="#" id="logoutLink">Log out</a>`);
+    $("logoutLink").addEventListener("click", async (e) => {
+      e.preventDefault();
+      try { await fetch("/api/auth/logout", { method: "POST" }); } catch { /* leave anyway */ }
+      location.href = "/login.html";
+    });
+  }).catch(() => {});
+
+  fetch("/api/info").then((r) => r.json()).then((d) => {
+    $("dbLabel").textContent = d.database === "MongoDB" ? "MongoDB (connected)" : "in-memory array (no MongoDB yet)";
+  }).catch(() => {});
+
   $("flowGet").addEventListener("click", () => runFlow("GET"));
   $("flowPost").addEventListener("click", () => runFlow("POST"));
   packet.style.left = "10%";
@@ -175,14 +194,15 @@
 
   // The Express code for each route, shown after a request
   const ROUTES = [
-    { m: "GET", re: /^\/api\/students\/?$/, code: `app.get("/api/students", (req, res) => {\n  res.json(students); // send the whole array\n});` },
-    { m: "GET", re: /^\/api\/students\/[^/]+$/, code: `app.get("/api/students/:id", (req, res) => {\n  const id = Number(req.params.id); // "2" -> 2\n  const student = students.find((s) => s.id === id);\n\n  if (!student) {\n    return res.status(404).json({ error: "Student not found" });\n  }\n  res.json(student);\n});` },
-    { m: "POST", re: /^\/api\/students\/?$/, code: `app.post("/api/students", (req, res) => {\n  const error = validateStudent(req.body); // check the body\n  if (error) return res.status(400).json({ error });\n\n  const { name, age, course } = req.body;\n  const student = { id: nextId++, name, age, course };\n  students.push(student);\n  res.status(201).json(student); // 201 = Created\n});` },
-    { m: "PUT", re: /^\/api\/students\/[^/]+$/, code: `app.put("/api/students/:id", (req, res) => {\n  const id = Number(req.params.id);\n  const index = students.findIndex((s) => s.id === id);\n  if (index === -1) return res.status(404).json({ error: "Student not found" });\n\n  const error = validateStudent(req.body);\n  if (error) return res.status(400).json({ error });\n\n  const { name, age, course } = req.body;\n  students[index] = { id, name, age, course };\n  res.json(students[index]);\n});` },
-    { m: "DELETE", re: /^\/api\/students\/[^/]+$/, code: `app.delete("/api/students/:id", (req, res) => {\n  const id = Number(req.params.id);\n  const student = students.find((s) => s.id === id);\n  if (!student) return res.status(404).json({ error: "Student not found" });\n\n  students = students.filter((s) => s.id !== id); // remove it\n  res.json({ message: "Deleted", student });\n});` },
+    { m: "GET", re: /^\/api\/students\/?$/, code: `app.get("/api/students", async (req, res) => {\n  // ask MongoDB for every student, lowest id first\n  const students = await Student.find({}).sort({ id: 1 });\n  res.json(students);\n});` },
+    { m: "GET", re: /^\/api\/students\/[^/]+$/, code: `app.get("/api/students/:id", async (req, res) => {\n  // "2" -> 2, then find the matching document\n  const student = await Student.findOne({ id: Number(req.params.id) });\n\n  if (!student) {\n    return res.status(404).json({ error: "Student not found" });\n  }\n  res.json(student);\n});` },
+    { m: "POST", re: /^\/api\/students\/?$/, code: `app.post("/api/students", async (req, res) => {\n  const error = validateStudent(req.body); // check the body\n  if (error) return res.status(400).json({ error });\n\n  const last = await Student.findOne({}).sort({ id: -1 }); // highest id so far\n  const { name, age, course } = req.body;\n  const student = await Student.create({ id: last ? last.id + 1 : 1, name, age, course });\n  res.status(201).json(student); // 201 = Created\n});` },
+    { m: "PUT", re: /^\/api\/students\/[^/]+$/, code: `app.put("/api/students/:id", async (req, res) => {\n  const error = validateStudent(req.body);\n  if (error) return res.status(400).json({ error });\n\n  const { name, age, course } = req.body;\n  const student = await Student.findOneAndUpdate(\n    { id: Number(req.params.id) },\n    { $set: { name, age, course } },\n    { returnDocument: "after" } // give back the UPDATED student\n  );\n  if (!student) return res.status(404).json({ error: "Student not found" });\n  res.json(student);\n});` },
+    { m: "DELETE", re: /^\/api\/students\/[^/]+$/, code: `app.delete("/api/students/:id", async (req, res) => {\n  const student = await Student.findOneAndDelete({ id: Number(req.params.id) });\n  if (!student) return res.status(404).json({ error: "Student not found" });\n  res.json({ message: "Deleted", student });\n});` },
     { m: "GET", re: /^\/api\/hello\/[^/]+$/, code: `app.get("/api/hello/:name", (req, res) => {\n  // /api/hello/Riya  ->  req.params.name = "Riya"\n  res.json({ greeting: \`Hello, \${req.params.name}!\` });\n});` },
     { m: "GET", re: /^\/api\/add$/, code: `app.get("/api/add", (req, res) => {\n  // /api/add?a=5&b=3  ->  req.query = { a: "5", b: "3" }\n  const a = Number(req.query.a); // text -> number\n  const b = Number(req.query.b);\n  if (isNaN(a) || isNaN(b)) {\n    return res.status(400).json({ error: "Send two numbers" });\n  }\n  res.json({ a, b, result: a + b });\n});` },
-    { m: "POST", re: /^\/api\/reset$/, code: `app.post("/api/reset", (req, res) => {\n  students = START.map((s) => ({ ...s })); // copy the starting data\n  nextId = 4;\n  res.json({ message: "Data reset", students });\n});` },
+    { m: "POST", re: /^\/api\/reset$/, code: `app.post("/api/reset", async (req, res) => {\n  await Student.deleteMany({});    // empty the collection\n  await Student.insertMany(START); // put the 3 starting students back\n  res.json({ message: "Data reset", students: START });\n});` },
+    { m: "GET", re: /^\/api\/info$/, code: `app.get("/api/info", (req, res) => {\n  res.json({ database: MONGODB_URI ? "MongoDB" : "in-memory array" });\n});` },
   ];
   const NO_ROUTE = `// No route matched this method + URL,\n// so Express reached the "catch-all" at the bottom:\napp.use("/api", (req, res) => {\n  res.status(404).json({ error: \`No route for \${req.method} \${req.originalUrl}\` });\n});`;
 

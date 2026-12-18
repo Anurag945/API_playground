@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin · MERN Practice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="learn.css">
+</head>
+<body>
+<header class="topbar" id="topbar"></header>
+
+<section class="admin-band">
+  <h1>Who can log in</h1>
+  <p>Only the people listed here can open this site. Add an account for a friend, then send them their username and password.</p>
+</section>
+
+<div class="admin-wrap">
+  <section class="panel-card">
+    <h2>People</h2>
+    <div class="stat-row" id="stats"></div>
+    <div class="scroll">
+      <table class="users">
+        <thead><tr><th>Person</th><th>Role</th><th>Last login</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="userRows"><tr><td colspan="5">Loading…</td></tr></tbody>
+      </table>
+    </div>
+    <p class="form-msg" id="listMsg" role="status"></p>
+    <div class="creds" id="resetBox" hidden></div>
+  </section>
+
+  <section class="panel-card">
+    <h2>Add a person</h2>
+    <p class="sub">They'll log in with this username and password. They can change the password later on their account page.</p>
+    <form id="addForm" novalidate>
+      <label class="fld" for="newName">Name</label>
+      <input class="inp" id="newName" maxlength="60" autocomplete="off" placeholder="Riya Sharma">
+
+      <label class="fld" for="newUsername">Username</label>
+      <input class="inp" id="newUsername" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="riya">
+
+      <label class="fld" for="newPassword">Password</label>
+      <div class="row">
+        <input class="inp" id="newPassword" type="text" autocomplete="new-password" spellcheck="false" placeholder="at least 8 characters">
+        <button class="btn ghost small" type="button" id="genBtn">Generate</button>
+      </div>
+
+      <label class="fld" for="newRole">Role</label>
+      <select class="sel" id="newRole">
+        <option value="student">Student: can use the lessons and Playground</option>
+        <option value="admin">Admin: can also manage accounts</option>
+      </select>
+
+      <button class="btn go" type="submit" id="addBtn" style="margin-top:18px">Create account</button>
+      <p class="form-msg" id="addMsg" role="status"></p>
+    </form>
+    <div class="creds" id="credsBox" hidden></div>
+  </section>
+</div>
+
+<script src="content/js.js"></script>
+<script src="content/express.js"></script>
+<script src="content/mongo.js"></script>
+<script src="content/react.js"></script>
+<script src="common.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

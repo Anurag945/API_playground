@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>running</title></head>
+<body>
+<pre id="out">running…</pre>
+<div id="pv" style="width:500px"></div>
+<script src="content/js.js"></script>
+<script src="content/express.js"></script>
+<script src="content/mongo.js"></script>
+<script src="content/react.js"></script>
+<script src="runner.js"></script>
+<script>
+(async () => {
+  const lines = [];
+  let total = 0, fails = 0, starterPass = 0;
+  for (const s of SUBJECTS) for (const ch of s.chapters) for (const c of ch.challenges) {
+    for (const which of ["solution", "starter"]) {
+      const r = await runChallenge({
+        kind: s.runner === "react" ? "react" : "worker",
+        setup: (s.setup || "") + "\n" + (c.setup || ""),
+        code: c[which], tests: c.tests, preview: c.preview,
+        previewBox: document.getElementById("pv"),
+      });
+      const allPass = !r.error && r.results.length === c.tests.length && r.results.every((t) => t.pass);
+      if (which === "solution") {
+        total++;
+        if (!allPass) {
+          fails++;
+          lines.push(`FAIL ${c.id}: ${r.error || ""} ${r.results.filter((t) => !t.pass).map((t) => t.name + " -> " + t.msg).join(" | ")}`);
+        }
+      } else if (allPass) { starterPass++; lines.push(`STARTER ALREADY PASSES ${c.id}`); }
+    }
+  }
+  lines.unshift(`RESULT solutions passing: ${total - fails}/${total}; starters wrongly passing: ${starterPass}`);
+  document.getElementById("out").textContent = lines.join("\n");
+  document.title = "DONE";
+})();
+</script>
+</body></html>

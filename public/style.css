@@ -36,6 +36,7 @@ h2 { font-size: clamp(28px, 3.6vw, 42px); font-weight: 600; }
 h3 { font-size: 22px; font-weight: 600; }
 p { margin: 0 0 1em; }
 code, pre { font-family: var(--mono); font-size: 14px; }
+code, pre, textarea, input { font-variant-ligatures: none; } /* show => as two characters, as you type it */
 pre { overflow-x: auto; margin: 0; }
 code { overflow-wrap: anywhere; }
 button, input, textarea { font: inherit; }
