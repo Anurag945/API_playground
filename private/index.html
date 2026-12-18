@@ -46,6 +46,7 @@
 </footer>
 
 <script src="content/js.js"></script>
+<script src="content/traps.js"></script>
 <script src="content/express.js"></script>
 <script src="content/mongo.js"></script>
 <script src="content/react.js"></script>
@@ -63,7 +64,7 @@
   $("topbar").innerHTML = MP.topbar("");
   await MP.init(); // progress from the database
 
-  const BIG = { js: "JS", express: "Ex", mongo: "Mo", react: "Re", sql: "SQL", auth: "Au", cloud: "Cl", sd: "SD", proj: "Me" };
+  const BIG = { js: "JS", traps: "Tr", express: "Ex", mongo: "Mo", react: "Re", sql: "SQL", auth: "Au", cloud: "Cl", sd: "SD", proj: "Me" };
   let lessons = 0, total = 0, passed = 0;
   $("subjects").innerHTML = SUBJECTS.map((s) => {
     const st = MP.stats(s);

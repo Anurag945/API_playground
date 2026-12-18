@@ -151,7 +151,8 @@ window.Visuals = (function () {
 
   // ---------- trace: run code line by line, show memory and console ----------
   // strings starting with "ƒ " are labels like "ƒ add" and are shown as-is
-  const show = (v) => (typeof v === "string" && v.startsWith("ƒ ") ? v : JSON.stringify(v));
+  // strings starting with "⟨" are labels like "⟨not ready⟩" and are shown as-is too
+  const show = (v) => (typeof v === "string" && (v.startsWith("ƒ ") || v.startsWith("⟨")) ? v : v === undefined ? "undefined" : JSON.stringify(v));
   function trace(stage, spec) {
     const lines = spec.code.split("\n");
     stage.innerHTML = `

@@ -12,7 +12,7 @@ window.SUBJECTS = window.SUBJECTS || [];
     color: "#a3e635",
     ink: "#17171f",
     runner: "none",
-    blurb: "Explain your Central CRM, IT Helpdesk and Genzy Sip like a senior: architecture, decisions, hard parts and follow-up questions.",
+    blurb: "Private: only you can see this. Explain your Central CRM, IT Helpdesk and Genzy Sip like a senior: architecture, decisions, hard parts and follow-ups.",
     chapters: [
       // ------------------------------------------------------------ 1
       {

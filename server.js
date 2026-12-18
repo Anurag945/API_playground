@@ -84,7 +84,16 @@ app.post("/api/auth/logout", (req, res) => {
 
 // ---------------- Everything below needs a login ----------------
 app.use(auth.requireAuth(connectOnce));
-app.get(["/admin.html", "/admin.js"], auth.requireAdmin); // admin page: admins only
+app.get(["/admin.html", "/admin.js", "/selftest.html"], auth.requireAdmin); // admins only
+
+// Private subjects: only the site owner(s) get them. OWNER_USERNAMES=anurag in .env (comma-separated).
+// If it isn't set, admins count as owners.
+const OWNERS = (process.env.OWNER_USERNAMES || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+const isOwner = (u) => (OWNERS.length ? OWNERS.includes(u.username) : u.role === "admin");
+app.get(["/content/projects.js"], (req, res, next) => {
+  if (isOwner(req.user)) return next();
+  res.type("application/javascript").send("// This subject is private.\n"); // friends simply don't get it
+});
 app.use(express.static(path.join(__dirname, "private"))); // the learning site
 
 app.get("/api/auth/me", (req, res) => {
