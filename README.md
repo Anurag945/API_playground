@@ -39,11 +39,15 @@ While you're editing `server.js`, use `npm run dev` instead. The server restarts
 
 Data is kept in memory, so it resets whenever the server restarts.
 
-## Host it online (free) on Render
+## Live site (Vercel)
 
-1. Put this folder on GitHub. Leave out `node_modules`; the `.gitignore` already does this.
-2. Go to render.com, then **New → Web Service**, and pick your repository.
-3. Set **Build command** to `npm install` and **Start command** to `npm start`.
-4. Click Deploy. Render gives you a public link.
+**https://api-playground-neon.vercel.app**
 
-The server reads `process.env.PORT`, so it works on Render, Railway or any Node host without changes.
+This GitHub repo is connected to Vercel, so every `git push` to `main` deploys a new version automatically.
+
+`server.js` exports the Express `app` (Vercel runs it as a serverless function) and only calls
+`app.listen()` when you run it yourself with `npm start`. Vercel serves the `public/` folder directly.
+
+**Note:** On Vercel, the in-memory student list can reset at any time, because Vercel starts and stops
+server instances on its own. A student you just added may disappear. That's expected: real apps
+store data in a database such as MongoDB, which is the next thing to learn.
