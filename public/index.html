@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API Playground</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ================= HERO ================= -->
+<header class="band hero">
+  <nav class="nav">
+    <a class="logo" href="#top">API Playground</a>
+    <div class="links scroll">
+      <a href="#learn">Learn</a>
+      <a href="#play">Playground</a>
+      <a href="#missions">Missions</a>
+      <a href="#quiz">Quiz</a>
+      <a href="#build">Build your own</a>
+    </div>
+  </nav>
+
+  <div class="hero-grid" id="top">
+    <div class="hero-text">
+      <h1>An API is a waiter between your app and your data.</h1>
+      <p>Your React app asks, the Express API fetches it, and the answer comes back as JSON. Press the button to send a real request to the server running on your computer.</p>
+      <div class="hero-btns">
+        <button id="flowGet" class="btn get">Send GET /api/students</button>
+        <button id="flowPost" class="btn post">Send POST (new student)</button>
+      </div>
+    </div>
+
+    <!-- The animated picture: client -> API -> database -->
+    <div class="flow" aria-label="Animation of a request travelling from the app to the API and database">
+      <div class="stations">
+        <div class="station">
+          <div class="browser"><i></i><i></i><i></i><div class="screen"><b></b><b></b><b></b></div></div>
+          <strong>Your app</strong><span>React / browser</span>
+        </div>
+        <div class="station">
+          <div class="server"><div></div><div></div><div></div></div>
+          <strong>The API</strong><span>Express + Node</span>
+        </div>
+        <div class="station">
+          <div class="db"></div>
+          <strong>Database</strong><span>an array now, MongoDB later</span>
+        </div>
+      </div>
+      <div class="track"><div class="packet" id="packet">ready</div></div>
+      <pre class="flow-log" id="flowLog">Click a button to watch a request travel.</pre>
+    </div>
+  </div>
+</header>
+
+<!-- ================= LEARN ================= -->
+<section class="band learn" id="learn">
+  <div class="wrap">
+    <h2>Every request has four parts</h2>
+    <p class="lead">Learn these four and you understand 90% of APIs.</p>
+
+    <div class="parts">
+      <div class="part p1"><h3>URL</h3><p>Where you are asking.</p><code>/api/students/2</code></div>
+      <div class="part p2"><h3>Method</h3><p>What you want to do.</p><code>GET · POST · PUT · DELETE</code></div>
+      <div class="part p3"><h3>Body</h3><p>Data you send (only POST and PUT).</p><code>{"name": "Aman"}</code></div>
+      <div class="part p4"><h3>Response</h3><p>Status code plus JSON data.</p><code>201 Created</code></div>
+    </div>
+
+    <h2 class="mt">The four methods are CRUD</h2>
+    <div class="methods" id="methods"></div>
+
+    <h2 class="mt">Status codes: the server's mood</h2>
+    <p class="lead">Click a code to see what it means.</p>
+    <div class="codes" id="codes"></div>
+    <div class="code-explain" id="codeExplain"></div>
+
+    <h2 class="mt">Where does the data come from?</h2>
+    <p class="lead">Type any URL below. Each colour shows where Express puts that part.</p>
+    <input id="urlInput" class="url-input" value="http://localhost:5050/api/students/5?sort=age&amp;limit=10" aria-label="URL to break down" spellcheck="false">
+    <div class="anatomy" id="anatomy"></div>
+    <div class="anat-legend" id="anatLegend"></div>
+  </div>
+</section>
+
+<!-- ================= PLAYGROUND ================= -->
+<section class="band play" id="play">
+  <div class="wrap">
+    <h2>Playground: send real requests</h2>
+    <p class="lead">Pick a preset or write your own. The server on your computer answers for real.</p>
+
+    <div class="presets" id="presets"></div>
+
+    <div class="pg">
+      <div class="panel">
+        <div class="req-row">
+          <div class="method-pick" id="methodPick" role="radiogroup" aria-label="HTTP method"></div>
+        </div>
+        <label for="pgUrl" class="lbl">URL</label>
+        <input id="pgUrl" class="pg-url" value="/api/students" spellcheck="false">
+        <div id="bodyWrap">
+          <label for="pgBody" class="lbl">Body (JSON)</label>
+          <textarea id="pgBody" rows="6" spellcheck="false"></textarea>
+        </div>
+        <div class="send-row">
+          <button id="send" class="btn send">Send request</button>
+          <button id="reset" class="btn ghost">Reset data</button>
+        </div>
+
+        <div class="lbl">The same request in JavaScript (what React does)</div>
+        <div class="code-box">
+          <button class="copy" data-copy="fetchCode">Copy</button>
+          <pre id="fetchCode"></pre>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="res-head">
+          <span class="lbl">Response</span>
+          <span id="status" class="status idle">waiting</span>
+          <span id="time" class="time"></span>
+        </div>
+        <p id="statusText" class="status-text">Send a request to see the answer here.</p>
+        <pre id="resBody" class="res-body"></pre>
+
+        <div class="lbl">Server code that answered you</div>
+        <div class="code-box">
+          <pre id="serverCode">// Send a request to see which Express route ran.</pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="history-head"><span class="lbl">History</span><button id="clearHist" class="btn ghost small">Clear</button></div>
+    <ol id="history" class="history"></ol>
+  </div>
+</section>
+
+<!-- ================= MISSIONS ================= -->
+<section class="band missions" id="missions">
+  <div class="wrap">
+    <h2>Missions</h2>
+    <p class="lead">Complete each one using the Playground. They tick themselves when you succeed.</p>
+    <div class="progress"><div id="progBar"></div></div>
+    <p id="progText" class="prog-text"></p>
+    <ul id="missionList" class="mission-list"></ul>
+    <button id="resetMissions" class="btn ghost light small">Start missions again</button>
+  </div>
+</section>
+
+<!-- ================= QUIZ ================= -->
+<section class="band quiz" id="quiz">
+  <div class="wrap">
+    <h2>Quick quiz</h2>
+    <p class="lead">Test yourself. You can try each question as many times as you like.</p>
+    <div id="quizBox"></div>
+    <p id="quizScore" class="quiz-score"></p>
+  </div>
+</section>
+
+<!-- ================= BUILD ================= -->
+<section class="band build" id="build">
+  <div class="wrap">
+    <h2>Build your own API in 5 steps</h2>
+    <p class="lead">Now write the server yourself. Open a new folder in VS Code and follow along.</p>
+    <ol class="steps" id="steps"></ol>
+  </div>
+</section>
+
+<footer class="band foot">
+  <div class="wrap">
+    <p>This site's own API lives in <code>server.js</code>. Open it, change something, run <code>npm run dev</code>, and test it here.</p>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
