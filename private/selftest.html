@@ -1,18 +1,189 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>running</title></head>
+<html><head><meta charset="utf-8"><title>running</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="learn.css"></head>
 <body>
 <pre id="out">running…</pre>
 <div id="pv" style="width:500px"></div>
+<div id="mountArea" style="width:900px"></div>
 <script src="content/js.js"></script>
 <script src="content/express.js"></script>
 <script src="content/mongo.js"></script>
 <script src="content/react.js"></script>
+<script src="content/sqlcourse.js"></script>
+<script src="content/auth.js"></script>
+<script src="content/cloud.js"></script>
+<script src="content/design.js"></script>
+<script src="content/projects.js"></script>
+<script src="content/extras.js"></script>
+<script src="common.js"></script>
 <script src="runner.js"></script>
+<script src="visuals.js"></script>
+<script src="practice.js"></script>
 <script>
 (async () => {
   const lines = [];
+  const problems = [];
+  const bad = (msg) => problems.push(msg);
+  const ids = new Set();
+  const seen = (id, where) => { if (ids.has(id)) bad(`duplicate id ${id} (${where})`); ids.add(id); };
+
+  // ---------- 1. content checks ----------
+  let nUnd = 0, nTasks = 0, nVis = 0, nCards = 0;
+  for (const s of SUBJECTS) for (const ch of s.chapters) {
+    seen(ch.id, "chapter");
+    (ch.challenges || []).forEach((c) => seen(c.id, "challenge"));
+    if (!ch.visual) bad(`${ch.id}: no animation`);
+    if (!(ch.understand || []).length) bad(`${ch.id}: no practice`);
+    if (!(ch.cards || []).length) bad(`${ch.id}: no interview cards`);
+    if (!ch.tldr) bad(`${ch.id}: no tldr`);
+    nCards += (ch.cards || []).length;
+
+    const checkVisual = (v, where) => {
+      if (!v) return;
+      nVis++;
+      if (!v.steps || !v.steps.length) bad(`${where}: visual has no steps`);
+      if (v.type === "flow") {
+        const nodeIds = new Set(v.nodes.map((n) => n.id));
+        (v.edges || []).forEach(([a, b]) => { if (!nodeIds.has(a) || !nodeIds.has(b)) bad(`${where}: edge ${a}-${b} unknown node`); });
+        v.steps.forEach((st, i) => {
+          ["from", "to"].forEach((k) => st[k] && !nodeIds.has(st[k]) && bad(`${where}: step ${i} ${k} ${st[k]} unknown`));
+          [...(st.glow || []), ...(st.bad || []), ...Object.keys(st.status || {})].forEach((n) => !nodeIds.has(n) && bad(`${where}: step ${i} refers to ${n}`));
+          if (st.from && st.to && !(v.edges || []).some(([a, b]) => (a === st.from && b === st.to) || (a === st.to && b === st.from))) bad(`${where}: step ${i} ${st.from}->${st.to} has no edge`);
+        });
+      }
+      if (v.type === "trace") {
+        const n = v.code.split("\n").length;
+        v.steps.forEach((st, i) => [].concat(st.line || []).forEach((l) => (l < 1 || l > n) && bad(`${where}: step ${i} line ${l} out of range`)));
+      }
+      v.steps.forEach((st, i) => { if (!st.note) bad(`${where}: step ${i} has no note`); });
+    };
+    checkVisual(ch.visual, ch.id);
+
+    for (const x of ch.understand || []) {
+      nUnd++;
+      seen(x.id, "exercise");
+      const w = `${ch.id}/${x.id}`;
+      if (x.kind === "predict" && !(x.answer >= 0 && x.answer < x.options.length)) bad(`${w}: answer out of range`);
+      if (x.kind === "bug" && !(x.line >= 1 && x.line <= x.code.split("\n").length)) bad(`${w}: bug line out of range`);
+      if (x.kind === "arrange") {
+        const trimmed = x.lines.map((l) => l.trim());
+        if (x.lines.length < 3) bad(`${w}: too few lines`);
+        if (trimmed.some((t) => !t)) bad(`${w}: empty line`);
+      }
+      if (x.kind === "blank") {
+        const marks = [...x.code.matchAll(/\[\[(\d+)\]\]/g)].map((m) => Number(m[1]));
+        if (marks.length !== x.blanks.length) bad(`${w}: ${marks.length} blanks in code but ${x.blanks.length} defined`);
+        x.blanks.forEach((b, i) => { if (!b.options.includes(b.answer)) bad(`${w}: blank ${i} answer not in options`); });
+      }
+      if (x.kind === "match") {
+        const L = x.pairs.map((p) => p[0]), R = x.pairs.map((p) => p[1]);
+        if (new Set(L).size !== L.length || new Set(R).size !== R.length) bad(`${w}: duplicate match items`);
+      }
+      if (x.kind === "sim") {
+        x.steps.forEach((st, i) => { if (st.options.filter((o) => o.ok).length !== 1) bad(`${w}: sim step ${i} needs exactly one right option`); });
+        checkVisual(x.visual, w);
+      }
+    }
+
+    if (ch.tasks && ch.console === "sql") {
+      const SQL = await Practice.loadSql();
+      const db = new SQL.Database();
+      db.exec(ch.sqlSetup);
+      for (const t of ch.tasks) {
+        nTasks++;
+        seen(t.id, "sql task");
+        try {
+          const probe = new SQL.Database(db.export());
+          if (Practice.sqlCheck(SQL, probe, t, "SELECT 1;").pass) bad(`${t.id}: "SELECT 1" wrongly passes`);
+          probe.close();
+          const r = Practice.sqlCheck(SQL, db, t, t.solution);
+          if (!r.pass) bad(`${t.id}: solution doesn't pass its own check`);
+          if (!t.verify && !(r.result.values || []).length) bad(`${t.id}: solution returns no rows`);
+        } catch (e) { bad(`${t.id}: SQL error: ${e.message}`); }
+      }
+    } else if (ch.tasks) {
+      const sh = new Practice.Shell(ch.shell || {});
+      for (const t of ch.tasks) {
+        nTasks++;
+        seen(t.id, "task");
+        let before = false;
+        try { before = t.check(sh); } catch { before = false; }
+        if (before) bad(`${t.id}: passes before running the solution`);
+        let r;
+        t.solution.split("\n").forEach((c) => (r = sh.run(c)));
+        if (r && r.ok === false) bad(`${t.id}: solution errored: ${r.out}`);
+        let after = false;
+        try { after = t.check(sh); } catch (e) { bad(`${t.id}: check threw ${e.message}`); }
+        if (!after) bad(`${t.id}: solution "${t.solution}" doesn't pass (out: ${sh.lastOut.slice(0, 80)})`);
+      }
+    }
+  }
+
+  // ---------- 2. mount every animation and exercise, click through ----------
+  const area = document.getElementById("mountArea");
+  let mounted = 0;
+  for (const s of SUBJECTS) for (const ch of s.chapters) {
+    try {
+      if (ch.visual) {
+        const el = document.createElement("div"); area.appendChild(el);
+        Visuals.mount(el, ch.visual, s.color);
+        for (let i = 0; i < ch.visual.steps.length + 1; i++) el.querySelector('[data-v="next"]').click();
+        el.querySelector('[data-v="back"]').click();
+        mounted++;
+      }
+      for (const x of ch.understand || []) {
+        const el = document.createElement("div"); area.appendChild(el);
+        Practice.mount(el, x, { onDone: () => {}, color: s.color });
+        mounted++;
+      }
+      if (ch.tasks) {
+        const el = document.createElement("div"); area.appendChild(el);
+        if (ch.console === "sql") await Practice.sqlConsole(el, ch, { isDone: () => false, onDone: () => {}, color: s.color });
+        else Practice.terminal(el, ch, { isDone: () => false, onDone: () => {}, color: s.color });
+        if (ch.console === "sql" && !el.querySelector(".sq-in")) bad(`${ch.id}: SQL console did not render`);
+        mounted++;
+      }
+      if (ch.cards) { const el = document.createElement("div"); area.appendChild(el); Practice.cards(el, ch.cards, s.color); mounted++; }
+    } catch (e) { bad(`${ch.id}: mount crashed: ${e.message}`); }
+    area.innerHTML = "";
+  }
+
+  // ---------- 3. exercises can actually be solved by clicking ----------
+  let solved = 0;
+  for (const s of SUBJECTS) for (const ch of s.chapters) for (const x of ch.understand || []) {
+    const el = document.createElement("div"); area.appendChild(el);
+    let done = false;
+    Practice.mount(el, x, { onDone: () => (done = true), color: s.color });
+    try {
+      if (x.kind === "predict") el.querySelector(`[data-o="${x.answer}"]`).click();
+      if (x.kind === "bug") el.querySelector(`[data-l="${x.line}"]`).click();
+      if (x.kind === "blank") { el.querySelectorAll(".px-sel").forEach((sel) => (sel.value = x.blanks[Number(sel.dataset.b)].answer)); el.querySelector(".px-btns button").click(); }
+      if (x.kind === "arrange") {
+        for (const want of x.lines) {
+          const pieces = [...el.querySelectorAll(".px-pool [data-p]")];
+          const p = pieces.find((b) => b.textContent === want.trim());
+          if (!p) { bad(`${x.id}: piece "${want.trim()}" not found`); break; }
+          p.click();
+        }
+        el.querySelector('[data-b="check"]').click();
+      }
+      if (x.kind === "match") {
+        x.pairs.forEach((_, k) => { el.querySelector(`.px-m[data-side="l"][data-k="${k}"]`).click(); el.querySelector(`.px-m[data-side="r"][data-k="${k}"]`).click(); });
+      }
+      if (x.kind === "sim") {
+        for (const st of x.steps) {
+          el.querySelector(`.px-stage [data-o="${st.options.findIndex((o) => o.ok)}"]`).click();
+          el.querySelector("[data-next]").click();
+        }
+      }
+    } catch (e) { bad(`${x.id}: solving crashed: ${e.message}`); }
+    if (done) solved++; else bad(`${x.id}: correct answer did not complete it`);
+    area.innerHTML = "";
+  }
+
+  // ---------- 4. coding challenges ----------
   let total = 0, fails = 0, starterPass = 0;
-  for (const s of SUBJECTS) for (const ch of s.chapters) for (const c of ch.challenges) {
+  for (const s of SUBJECTS) for (const ch of s.chapters) for (const c of ch.challenges || []) {
     for (const which of ["solution", "starter"]) {
       const r = await runChallenge({
         kind: s.runner === "react" ? "react" : "worker",
@@ -23,16 +194,17 @@
       const allPass = !r.error && r.results.length === c.tests.length && r.results.every((t) => t.pass);
       if (which === "solution") {
         total++;
-        if (!allPass) {
-          fails++;
-          lines.push(`FAIL ${c.id}: ${r.error || ""} ${r.results.filter((t) => !t.pass).map((t) => t.name + " -> " + t.msg).join(" | ")}`);
-        }
-      } else if (allPass) { starterPass++; lines.push(`STARTER ALREADY PASSES ${c.id}`); }
+        if (!allPass) { fails++; bad(`challenge ${c.id} FAILS: ${r.error || ""} ${r.results.filter((t) => !t.pass).map((t) => t.name + " -> " + t.msg).join(" | ")}`); }
+      } else if (allPass) { starterPass++; bad(`challenge ${c.id}: starter already passes`); }
     }
   }
-  lines.unshift(`RESULT solutions passing: ${total - fails}/${total}; starters wrongly passing: ${starterPass}`);
+
+  lines.push(`RESULT lessons: ${SUBJECTS.reduce((n, s) => n + s.chapters.length, 0)}, animations: ${nVis}, exercises: ${nUnd} (solved by clicking: ${solved}), terminal tasks: ${nTasks}, interview cards: ${nCards}, mounted: ${mounted}`);
+  lines.push(`RESULT coding solutions passing: ${total - fails}/${total}; starters wrongly passing: ${starterPass}`);
+  lines.push(`RESULT problems: ${problems.length}`);
+  lines.push(...problems);
   document.getElementById("out").textContent = lines.join("\n");
   document.title = "DONE";
-})();
+})().catch((e) => { document.getElementById("out").textContent = "SELFTEST CRASHED: " + e.stack; document.title = "DONE"; });
 </script>
 </body></html>

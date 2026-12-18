@@ -15,24 +15,72 @@ window.MP = (function () {
     return out + esc(code.slice(last));
   }
 
-  // progress: { c: { challengeId: 1 }, q: { "chapterId-q0": 1 } }
-  function load() {
-    try {
-      const p = JSON.parse(localStorage.getItem("mern-progress") || "{}");
-      return { c: p.c || {}, q: p.q || {} };
-    } catch {
-      return { c: {}, q: {} };
-    }
+  // ---------- progress: saved in the database, cached in this browser ----------
+  // P = { c: { activityId: 1 }, q: { "chapterId-q0": 1 } }
+  let P = { c: {}, q: {} };
+  let cacheKey = "mern-progress:anon";
+  const readLocal = (k) => {
+    try { const p = JSON.parse(localStorage.getItem(k) || "{}"); return { c: p.c || {}, q: p.q || {} }; } catch { return { c: {}, q: {} }; }
+  };
+  const writeLocal = () => { try { localStorage.setItem(cacheKey, JSON.stringify(P)); } catch { /* storage blocked */ } };
+  const toObj = (list) => Object.fromEntries((list || []).map((id) => [id, 1]));
+
+  let initPromise = null;
+  function init() {
+    if (initPromise) return initPromise;
+    initPromise = (async () => {
+      const user = await me();
+      cacheKey = "mern-progress:" + (user ? user.username : "anon");
+      const cached = readLocal(cacheKey);
+      const legacy = readLocal("mern-progress"); // from before progress moved to the database
+      P = { c: { ...legacy.c, ...cached.c }, q: { ...legacy.q, ...cached.q } };
+      try {
+        const r = await fetch("/api/progress");
+        if (r.ok) {
+          const d = await r.json();
+          const onlyHere = { done: Object.keys(P.c).filter((k) => !d.done.includes(k)), quiz: Object.keys(P.q).filter((k) => !d.quiz.includes(k)) };
+          P = { c: { ...P.c, ...toObj(d.done) }, q: { ...P.q, ...toObj(d.quiz) } };
+          if (onlyHere.done.length || onlyHere.quiz.length) send(onlyHere); // upload anything done offline
+          try { localStorage.removeItem("mern-progress"); } catch { /* ignore */ }
+        }
+      } catch { /* offline: use the cache */ }
+      writeLocal();
+      return P;
+    })();
+    return initPromise;
   }
-  function save(p) {
-    try { localStorage.setItem("mern-progress", JSON.stringify(p)); } catch { /* storage blocked */ }
+  function load() { return P; }
+
+  // send new items in small batches
+  let queue = { done: [], quiz: [] }, timer = null;
+  function send(items) {
+    return fetch("/api/progress", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(items) }).catch(() => {});
   }
-  function chapterDone(ch, p) {
-    return ch.challenges.every((c) => p.c[c.id]);
+  function mark(kind, id) {
+    if (P[kind][id]) return false;
+    P[kind][id] = 1;
+    writeLocal();
+    queue[kind === "c" ? "done" : "quiz"].push(id);
+    clearTimeout(timer);
+    timer = setTimeout(() => { const q = queue; queue = { done: [], quiz: [] }; send(q); }, 400);
+    return true;
   }
-  function stats(subject, p) {
+  addEventListener("pagehide", () => {
+    if (!queue.done.length && !queue.quiz.length) return;
+    try { navigator.sendBeacon("/api/progress", new Blob([JSON.stringify(queue)], { type: "application/json" })); } catch { /* ignore */ }
+  });
+
+  // Required activities finish a lesson. Typed coding challenges are optional extras.
+  function required(ch) {
+    const ids = [];
+    (ch.understand || []).forEach((x) => ids.push(x.id));
+    (ch.tasks || []).forEach((x) => ids.push(x.id));
+    return ids.length ? ids : ch.challenges.map((c) => c.id);
+  }
+  function chapterDone(ch, p = P) { return required(ch).every((id) => p.c[id]); }
+  function stats(subject, p = P) {
     let total = 0, passed = 0;
-    subject.chapters.forEach((ch) => ch.challenges.forEach((c) => { total++; if (p.c[c.id]) passed++; }));
+    subject.chapters.forEach((ch) => required(ch).forEach((id) => { total++; if (p.c[id]) passed++; }));
     const next = subject.chapters.find((ch) => !chapterDone(ch, p)) || subject.chapters[0];
     return { total, passed, next, nextIndex: subject.chapters.indexOf(next) };
   }
@@ -43,7 +91,7 @@ window.MP = (function () {
     ).join("");
     queueMicrotask(() => fillWho(active)); // the user menu fills in once we know who is logged in
     return `<a class="logo" href="/">MERN Practice</a>
-      <nav class="tabs scroll" aria-label="Subjects">${tabs}<a class="tab plain${active === "play" ? " on" : ""}" href="/playground.html">API Playground</a></nav>
+      <nav class="tabs scroll" aria-label="Subjects">${tabs}<a class="tab plain${active === "play" ? " on" : ""}" href="/playground.html">Playground</a></nav>
       <div class="who" id="who"></div>`;
   }
 
@@ -76,5 +124,5 @@ window.MP = (function () {
     document.getElementById("logoutBtn").addEventListener("click", logout);
   }
 
-  return { esc, colorJS, load, save, chapterDone, stats, topbar, me, logout };
+  return { esc, colorJS, init, load, mark, required, chapterDone, stats, topbar, me, logout };
 })();

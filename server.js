@@ -15,6 +15,7 @@ const express = require("express");
 const path = require("path");
 const mongoose = require("mongoose");
 const User = require("./models/User");
+const Progress = require("./models/Progress");
 const auth = require("./lib/auth");
 const { hashPassword, checkPassword, validatePassword, validateUsername } = require("./lib/passwords");
 
@@ -105,6 +106,41 @@ app.post("/api/auth/password", async (req, res) => {
   res.json({ message: "Password changed" });
 });
 
+// ---------------- Learning progress (saved per person) ----------------
+const ID_RE = /^[a-z0-9-]{1,60}$/;
+const cleanIds = (list) => (Array.isArray(list) ? list.filter((x) => typeof x === "string" && ID_RE.test(x)).slice(0, 500) : []);
+
+app.get("/api/progress", async (req, res) => {
+  const p = await Progress.findOne({ user: req.user._id });
+  res.json({ done: p ? p.done : [], quiz: p ? p.quiz : [] });
+});
+
+// Add finished items: { done: ["js-1-a", ...], quiz: ["js-1-q0", ...] }
+app.post("/api/progress", async (req, res) => {
+  const done = cleanIds((req.body || {}).done);
+  const quiz = cleanIds((req.body || {}).quiz);
+  const p = await Progress.findOneAndUpdate(
+    { user: req.user._id },
+    { $addToSet: { done: { $each: done }, quiz: { $each: quiz } } },
+    { upsert: true, returnDocument: "after" }
+  );
+  res.json({ done: p.done, quiz: p.quiz });
+});
+
+// Start a subject again: { prefix: "js" } removes that subject's items
+app.post("/api/progress/reset", async (req, res) => {
+  const prefix = String((req.body || {}).prefix || "");
+  if (!/^[a-z]{1,20}$/.test(prefix)) return res.status(400).json({ error: "Unknown subject" });
+  const re = new RegExp(`^${prefix}-`);
+  const p = await Progress.findOne({ user: req.user._id });
+  if (p) {
+    p.done = p.done.filter((x) => !re.test(x));
+    p.quiz = p.quiz.filter((x) => !re.test(x));
+    await p.save();
+  }
+  res.json({ done: p ? p.done : [], quiz: p ? p.quiz : [] });
+});
+
 // ---------------- Admin: manage who can log in ----------------
 const adminUser = (u) => ({
   id: String(u._id),
@@ -175,6 +211,7 @@ app.delete("/api/admin/users/:id", async (req, res) => {
   if (!/^[a-f0-9]{24}$/.test(req.params.id)) return res.status(404).json({ error: "User not found" });
   const user = await User.findByIdAndDelete(req.params.id);
   if (!user) return res.status(404).json({ error: "User not found" });
+  await Progress.deleteOne({ user: user._id }); // their progress goes too
   res.json({ message: `Deleted ${user.username}` });
 });
 

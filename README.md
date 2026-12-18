@@ -2,10 +2,17 @@
 
 A colourful, interactive site for learning the MERN stack by writing real code.
 
-- **4 subjects, 22 lessons, 56 coding challenges**: JavaScript → Node + Express → MongoDB → React
-- Each lesson has a short explanation, coding challenges that check your code automatically, and a quiz
-- Progress and your code are saved in your browser
+- **9 subjects, 53 lessons**: JavaScript → Node + Express → MongoDB → React → SQL → Auth & Security →
+  Cloud & DevOps → System Design → My Projects (interview prep for my own CRM, Helpdesk and Genzy Sip)
+- **SQL practice console** running real SQLite in the browser (sql.js), with self-checking tasks
+- Every lesson follows the same order: **in one line** → **step-by-step animation** → short reading → **no-typing practice**
+  (predict the output, find the bug, put code in order, fill blanks, match, deploy simulations) →
+  **interview cards** → quiz → optional typed coding challenges (56, checked by tests)
+- **Linux terminal simulator** with a pretend file system and self-checking tasks (Cloud lessons 2 and 3)
+- **AWS and Azure deploy simulations**, plus microservices, Docker and CI/CD
+- Progress is **saved to your account in MongoDB** (`/api/progress`), so it follows you to any device
 - **API Playground**: send real requests to a live Express + MongoDB API
+- Animated login page
 
 ## Run it on your computer
 
@@ -64,7 +71,12 @@ To save them for real:
 | `private/learn.html`, `learn.js`, `learn.css` | Lesson pages (`learn.html#express-3` = Express, Lesson 3) |
 | `private/admin.html`, `admin.js` | Admin panel |
 | `private/account.html` | Change your own password |
-| `private/content/*.js` | **All lessons, challenges and quizzes.** Edit these to add your own |
+| `private/content/*.js` | **All lessons, challenges and quizzes.** `extras.js` adds animations, practice and interview cards to the MERN lessons; `cloud.js` is the Cloud & DevOps subject |
+| `private/content/sqlcourse.js`, `auth.js`, `design.js`, `projects.js` | SQL, Auth & Security, System Design and My Projects subjects |
+| `private/visuals.js` | Animation engine: `flow`, `trace`, `boxes`, `term` |
+| `private/practice.js` | No-typing exercises, the Linux terminal simulator, the SQL console, interview cards |
+| `public/vendor/sql-wasm.*` | SQLite for the browser (sql.js) |
+| `models/Progress.js` | Each person's finished activities |
 | `private/runner.js`, `worker.js`, `shims/` | Run challenge code in the browser and check it with tests |
 | `private/playground.html`, `app.js` | The API Playground |
 | `private/selftest.html` | Checks that every challenge's solution passes and every starter fails. Open it after editing content |

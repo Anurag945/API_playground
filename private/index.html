@@ -15,8 +15,8 @@
 
 <section class="band home-hero">
   <div class="wrap">
-    <h1>Learn the MERN stack by writing real code</h1>
-    <p class="lead" id="heroLead">Short lessons, coding challenges that check themselves, and quizzes. Pick a subject below.</p>
+    <h1>Learn MERN and the cloud by watching it work</h1>
+    <p class="lead" id="heroLead">Animations, no-typing practice and interview questions. Pick a subject below.</p>
     <div class="hero-actions">
       <a class="btn go" id="continueBtn" href="/learn.html#js-1">Start with Lesson 1</a>
       <a class="btn ghost" href="/playground.html">Open the API Playground</a>
@@ -28,12 +28,13 @@
 <section class="band">
   <div class="wrap">
     <h2>The path</h2>
-    <p class="lead">Each subject builds on the one before. By the end you can build a full MERN app on your own.</p>
+    <p class="lead">Each subject builds on the one before. By the end you can explain, review and deploy a full MERN app.</p>
     <div class="path" id="path"></div>
     <div class="how">
-      <div><b>Read</b>A short lesson with examples you can copy.</div>
-      <div><b>Code</b>Write your answer right in the page. It's saved as you type.</div>
-      <div><b>Check</b>Press Run tests. Every test tells you exactly what's right or wrong.</div>
+      <div><b>Watch</b>A step-by-step animation shows what the code really does.</div>
+      <div><b>Practice</b>Predict output, spot bugs, order code and run deploy simulations, by tapping instead of typing.</div>
+      <div><b>Explain</b>Interview cards give you the words to say it out loud.</div>
+      <div><b>Build (optional)</b>Typed coding challenges are there when you want them.</div>
     </div>
   </div>
 </section>
@@ -48,33 +49,40 @@
 <script src="content/express.js"></script>
 <script src="content/mongo.js"></script>
 <script src="content/react.js"></script>
+<script src="content/sqlcourse.js"></script>
+<script src="content/auth.js"></script>
+<script src="content/cloud.js"></script>
+<script src="content/design.js"></script>
+<script src="content/projects.js"></script>
+<script src="content/extras.js"></script>
 <script src="common.js"></script>
 <script>
-{
+(async () => {
   const $ = (id) => document.getElementById(id);
   const { esc } = MP;
-  const p = MP.load();
   $("topbar").innerHTML = MP.topbar("");
+  await MP.init(); // progress from the database
 
-  let lessons = 0, challenges = 0, passed = 0;
+  const BIG = { js: "JS", express: "Ex", mongo: "Mo", react: "Re", sql: "SQL", auth: "Au", cloud: "Cl", sd: "SD", proj: "Me" };
+  let lessons = 0, total = 0, passed = 0;
   $("subjects").innerHTML = SUBJECTS.map((s) => {
-    const st = MP.stats(s, p);
+    const st = MP.stats(s);
     lessons += s.chapters.length;
-    challenges += st.total;
+    total += st.total;
     passed += st.passed;
     const started = st.passed > 0;
     const finished = st.passed === st.total;
     return `<a class="subj${s.id === "js" ? " yellow" : ""}" href="/learn.html#${st.next.id}" style="--c:${s.color};--k:${s.ink}">
-      <span class="big">${esc(s.short === "Express" ? "Ex" : s.short === "MongoDB" ? "Mo" : s.short === "React" ? "Re" : s.short)}</span>
+      <span class="big">${esc(BIG[s.id] || s.short)}</span>
       <h2>${esc(s.name)}</h2>
       <p>${esc(s.blurb)}</p>
-      <span class="meta">${s.chapters.length} lessons · ${st.passed}/${st.total} challenges</span>
+      <span class="meta">${s.chapters.length} lessons · ${st.passed}/${st.total} done</span>
       <span class="bar"><div style="width:${(st.passed / st.total) * 100}%"></div></span>
       <span class="cta">${finished ? "Done! Review lessons" : started ? `Continue: Lesson ${st.nextIndex + 1}` : "Start Lesson 1"}</span>
     </a>`;
   }).join("");
 
-  $("heroLead").textContent = `${SUBJECTS.length} subjects, ${lessons} lessons and ${challenges} coding challenges that check themselves. You've passed ${passed} so far.`;
+  $("heroLead").textContent = `${SUBJECTS.length} subjects, ${lessons} lessons, each with an animation, no-typing practice and interview questions. You've done ${passed} of ${total} activities, saved to your account.`;
 
   let last = null;
   try { last = localStorage.getItem("mern-last"); } catch {}
@@ -85,12 +93,12 @@
   }
 
   $("path").innerHTML = SUBJECTS.map((s) => `<span style="--c:${s.color};--k:${s.ink}">${esc(s.name)}</span>`).join("<i>→</i>") +
-    `<i>→</i><span style="--c:var(--dark);--k:#fff">Your own MERN app</span>`;
+    `<i>→</i><span style="--c:var(--dark);--k:#fff">Your app, live in the cloud</span>`;
 
   fetch("/api/info").then((r) => r.json()).then((d) => {
-    $("dbInfo").textContent = `Your progress is saved in this browser. The API Playground is storing students in: ${d.database}.`;
+    $("dbInfo").textContent = `Your progress is saved to your account, so it follows you to any device. The API Playground stores students in: ${d.database}.`;
   }).catch(() => {});
-}
+})();
 </script>
 </body>
 </html>

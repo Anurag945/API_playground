@@ -11,58 +11,294 @@
 <link rel="stylesheet" href="style.css">
 <style>
   html, body { height: 100%; }
-  body {
-    background: var(--yellow); color: var(--dark);
-    display: grid; place-items: center; padding: 24px 16px;
+  body { background: var(--yellow); color: var(--dark); overflow: hidden; }
+
+  /* ---------- floating doodles ---------- */
+  .doodles { position: fixed; inset: 0; z-index: 0; }
+  .dd {
+    position: absolute; left: var(--x); top: var(--y); width: var(--s); height: var(--s);
+    transform: translate(calc(var(--mx, 0) * var(--d) * 1px), calc(var(--my, 0) * var(--d) * 1px));
+    transition: transform .25s ease-out;
   }
+  .dd > svg {
+    width: 100%; height: 100%; overflow: visible; cursor: pointer;
+    animation: float var(--t, 9s) ease-in-out var(--delay, 0s) infinite alternate;
+    transition: scale .25s;
+  }
+  .dd:hover > svg { scale: 1.25; animation-play-state: paused; }
+  .dd.spin > svg { animation: spin .7s ease-out; }
+  @keyframes float {
+    0% { transform: translate(0, 0) rotate(var(--r0, -8deg)); }
+    50% { transform: translate(12px, -22px) rotate(var(--r1, 6deg)); }
+    100% { transform: translate(-10px, 10px) rotate(var(--r0, -8deg)); }
+  }
+  @keyframes spin { to { transform: rotate(360deg) scale(1.2); } }
+  .dd svg * { vector-effect: non-scaling-stroke; }
+
+  .burst { position: fixed; width: 12px; height: 12px; border-radius: 4px; pointer-events: none; z-index: 5; animation: fly .8s ease-out forwards; }
+  @keyframes fly { to { transform: translate(var(--bx), var(--by)) rotate(240deg) scale(.3); opacity: 0; } }
+
+  /* ---------- layout ---------- */
+  .scene {
+    position: relative; z-index: 1; height: 100%; max-width: 1180px; margin: 0 auto; padding: 24px max(4vw, 16px);
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: clamp(24px, 5vw, 64px); align-items: center;
+  }
+  .stage { display: grid; justify-items: center; gap: 18px; text-align: center; }
+  .stage h2 { font-size: clamp(30px, 4vw, 46px); margin: 0; max-width: 14ch; }
+  .ticker {
+    font: 600 15px var(--mono); background: var(--dark); color: #2fd08a; padding: 10px 16px; border-radius: 12px;
+    min-width: 290px; text-align: left; box-shadow: 0 8px 0 rgba(0,0,0,.15);
+  }
+  .ticker::before { content: "$ "; color: #ffd23f; }
+  .ticker i { display: inline-block; width: 9px; height: 17px; background: #2fd08a; vertical-align: -3px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ---------- mascot ---------- */
+  .bot { width: clamp(170px, 22vw, 240px); height: auto; overflow: visible; }
+  .bot .hand { transition: transform .45s cubic-bezier(.4,1.6,.5,1); }
+  .bot.cover .handL { transform: translate(44px, -84px); }
+  .bot.cover .handR { transform: translate(-44px, -84px); }
+  .bot.peek .handL { transform: translate(40px, -62px); }
+  .bot.peek .handR { transform: translate(-40px, -62px); }
+  .bot .pupil { transition: transform .12s; }
+  .bot .light { animation: glowl 1.6s ease-in-out infinite; }
+  @keyframes glowl { 50% { fill: #fff3a8; } }
+  .bot .happyEyes, .bot.happy .eyeOpen { display: none; }
+  .bot.happy .happyEyes { display: inline; }
+  .bot.sad .whole { animation: shake .5s; }
+  .bot.happy .whole { animation: jump .7s; }
+  .bot .whole { transform-origin: 110px 200px; }
+  @keyframes shake { 20%, 60% { transform: rotate(-7deg); } 40%, 80% { transform: rotate(7deg); } }
+  @keyframes jump { 40% { transform: translateY(-34px); } 70% { transform: translateY(0) scaleY(.94); } }
+  .bot .mouth { transition: d .3s; }
+
+  /* ---------- card ---------- */
   .login {
-    width: 100%; max-width: 420px; background: #fff; border-radius: 28px;
-    padding: clamp(24px, 5vw, 40px); box-shadow: 0 14px 0 rgba(0,0,0,.16);
+    width: 100%; background: #fff; border-radius: 28px; padding: clamp(24px, 4vw, 38px);
+    box-shadow: 0 14px 0 rgba(0,0,0,.16); position: relative;
   }
-  .brand { font: 700 24px var(--title); margin-bottom: 18px; display: flex; gap: 8px; }
-  .brand i { width: 14px; height: 32px; border-radius: 4px; display: inline-block; }
+  .brand { display: flex; gap: 6px; margin-bottom: 14px; }
+  .brand i { width: 12px; height: 30px; border-radius: 4px; animation: bars 2.4s ease-in-out infinite; transform-origin: bottom; }
+  .brand i:nth-child(2) { animation-delay: .15s; } .brand i:nth-child(3) { animation-delay: .3s; } .brand i:nth-child(4) { animation-delay: .45s; } .brand i:nth-child(5) { animation-delay: .6s; }
+  @keyframes bars { 50% { transform: scaleY(.55); } }
   h1 { font-size: 34px; }
-  .login p { color: #4a4a5a; margin-bottom: 22px; }
+  .login p { color: #4a4a5a; margin-bottom: 18px; }
   label { display: block; font-weight: 600; margin: 14px 0 6px; }
+  .field { position: relative; }
   input {
-    width: 100%; min-height: 48px; padding: 10px 14px; font: 16px "Inter", system-ui, sans-serif;
-    border: 2px solid #d9d9e3; border-radius: 12px; background: #fafafc; color: var(--dark);
+    width: 100%; min-height: 50px; padding: 10px 14px; font: 16px "Inter", system-ui, sans-serif;
+    border: 2px solid #d9d9e3; border-radius: 14px; background: #fafafc; color: var(--dark); transition: border-color .2s, box-shadow .2s;
   }
-  input:focus { border-color: var(--post); outline: none; background: #fff; }
-  .btn { width: 100%; margin-top: 22px; font-size: 17px; background: var(--dark); }
+  input:focus { border-color: var(--post); outline: none; background: #fff; box-shadow: 0 0 0 4px rgba(47,107,255,.15); }
+  .show {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%); min-height: 38px; padding: 4px 12px;
+    border: 0; border-radius: 10px; background: #eef0f6; color: var(--dark); font: 600 13px "Inter", sans-serif; cursor: pointer;
+  }
+  #password { padding-right: 76px; }
+  .btn.go { width: 100%; margin-top: 22px; font-size: 17px; background: var(--dark); color: #fff; }
   .msg { min-height: 24px; margin: 14px 0 0; color: #b3122f; font-weight: 600; }
-  .note { font-size: 14px; color: #6a6a7a; margin: 18px 0 0 !important; }
+  .note { font-size: 14px; color: #6a6a7a; margin: 14px 0 0 !important; }
+  .login.shake { animation: cshake .45s; }
+  @keyframes cshake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+
+  @media (max-width: 900px) {
+    body { overflow: auto; }
+    .scene { grid-template-columns: minmax(0, 1fr); align-content: start; padding-top: 18px; height: auto; min-height: 100%; }
+    .stage h2, .ticker { display: none; }
+    .bot { width: 150px; margin-bottom: -18px; }
+    .login { max-width: 460px; margin: 0 auto; }
+    .dd:nth-child(n+9) { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dd > svg, .bot .light, .brand i, .ticker i { animation: none !important; }
+    .dd { transition: none; }
+  }
 </style>
 </head>
 <body>
-<main class="login">
-  <div class="brand" aria-hidden="true">
-    <i style="background:#ffd23f"></i><i style="background:#2f6bff"></i><i style="background:#00b37a"></i><i style="background:#22c3e6"></i>
-  </div>
-  <h1>MERN Practice</h1>
-  <p>This site is private. Log in with the account you were given.</p>
 
-  <form id="form" novalidate>
-    <label for="username">Username</label>
-    <input id="username" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" required>
-    <label for="password">Password</label>
-    <input id="password" name="password" type="password" autocomplete="current-password" required>
-    <button class="btn" id="go" type="submit">Log in</button>
-    <p class="msg" id="msg" role="alert"></p>
-  </form>
-  <p class="note">No account? Ask the person who runs this site to create one for you.</p>
+<div class="doodles" id="doodles" aria-hidden="true"></div>
+
+<main class="scene">
+  <section class="stage" aria-hidden="true">
+    <svg class="bot" id="bot" viewBox="0 0 220 250">
+      <ellipse cx="110" cy="238" rx="64" ry="9" fill="rgba(0,0,0,.14)"/>
+      <g class="whole">
+        <line x1="110" y1="44" x2="110" y2="20" stroke="#17171f" stroke-width="5" stroke-linecap="round"/>
+        <circle class="light" cx="110" cy="15" r="9" fill="#ff5d8f" stroke="#17171f" stroke-width="4"/>
+        <rect x="64" y="166" width="92" height="56" rx="18" fill="#22c3e6" stroke="#17171f" stroke-width="5"/>
+        <text x="110" y="202" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="20" fill="#17171f">&lt;/&gt;</text>
+        <rect x="80" y="218" width="22" height="16" rx="6" fill="#17171f"/><rect x="118" y="218" width="22" height="16" rx="6" fill="#17171f"/>
+        <rect x="34" y="40" width="152" height="132" rx="38" fill="#2f6bff" stroke="#17171f" stroke-width="5"/>
+        <rect x="52" y="62" width="116" height="76" rx="24" fill="#17171f"/>
+        <g class="eyeOpen">
+          <circle cx="88" cy="96" r="15" fill="#fff"/><circle cx="132" cy="96" r="15" fill="#fff"/>
+          <circle class="pupil" id="pL" cx="88" cy="96" r="7" fill="#17171f"/><circle class="pupil" id="pR" cx="132" cy="96" r="7" fill="#17171f"/>
+        </g>
+        <g class="happyEyes" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round">
+          <path d="M76 100 Q88 84 100 100"/><path d="M120 100 Q132 84 144 100"/>
+        </g>
+        <circle cx="68" cy="122" r="7" fill="#ff5d8f" opacity=".85"/><circle cx="152" cy="122" r="7" fill="#ff5d8f" opacity=".85"/>
+        <path class="mouth" id="mouth" d="M98 120 Q110 130 122 120" fill="none" stroke="#ffd23f" stroke-width="5" stroke-linecap="round"/>
+        <g class="hand handL"><circle cx="44" cy="180" r="18" fill="#ffd23f" stroke="#17171f" stroke-width="5"/></g>
+        <g class="hand handR"><circle cx="176" cy="180" r="18" fill="#ffd23f" stroke="#17171f" stroke-width="5"/></g>
+      </g>
+    </svg>
+    <h2>Learn it. See it. Explain it.</h2>
+    <div class="ticker"><span id="tick"></span><i></i></div>
+  </section>
+
+  <section class="login" id="card">
+    <div class="brand" aria-hidden="true">
+      <i style="background:#ffd23f"></i><i style="background:#2f6bff"></i><i style="background:#00b37a"></i><i style="background:#22c3e6"></i><i style="background:#ff7a1a"></i>
+    </div>
+    <h1>MERN Practice</h1>
+    <p>This site is private. Log in with the account you were given.</p>
+
+    <form id="form" novalidate>
+      <label for="username">Username</label>
+      <input id="username" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" required>
+      <label for="password">Password</label>
+      <div class="field">
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button class="show" type="button" id="showBtn" aria-pressed="false">Show</button>
+      </div>
+      <button class="btn go" id="go" type="submit">Log in</button>
+      <p class="msg" id="msg" role="alert"></p>
+    </form>
+    <p class="note">No account? Ask the person who runs this site to create one for you.</p>
+  </section>
 </main>
 
 <script>
 {
   const $ = (id) => document.getElementById(id);
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const params = new URLSearchParams(location.search);
-  // only go back to a page on this site
-  const next = (params.get("next") || "/").startsWith("/") && !(params.get("next") || "").startsWith("//") ? params.get("next") || "/" : "/";
+  const raw = params.get("next") || "/";
+  const next = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/";
 
   // already logged in? go straight in
   fetch("/api/auth/me").then((r) => { if (r.ok) location.replace(next); }).catch(() => {});
 
+  // ---------------- doodles ----------------
+  const C = ["#2f6bff", "#ff5d8f", "#00b37a", "#22c3e6", "#ff7a1a", "#17171f"];
+  const S = 'fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"';
+  const SHAPES = [
+    (c) => `<svg viewBox="0 0 60 60"><path ${S} stroke="${c}" d="M22 8c-8 0-8 6-8 12s-6 10-6 10 6 4 6 10 0 12 8 12M38 8c8 0 8 6 8 12s6 10 6 10-6 4-6 10 0 12-8 12"/></svg>`,
+    (c) => `<svg viewBox="0 0 60 60"><path ${S} stroke="${c}" d="M20 16 6 30l14 14M40 16l14 14-14 14M34 10 26 50"/></svg>`,
+    (c) => `<svg viewBox="0 0 60 60"><g ${S} stroke="${c}"><ellipse cx="30" cy="14" rx="18" ry="7"/><path d="M12 14v30c0 4 8 7 18 7s18-3 18-7V14M12 29c0 4 8 7 18 7s18-3 18-7"/></g></svg>`,
+    (c) => `<svg viewBox="0 0 64 48"><path ${S} stroke="${c}" d="M16 40h32a10 10 0 0 0 1-20 14 14 0 0 0-27-3A11 11 0 0 0 16 40z"/></svg>`,
+    (c) => `<svg viewBox="0 0 60 60"><g ${S} stroke="${c}"><ellipse cx="30" cy="30" rx="24" ry="9"/><ellipse cx="30" cy="30" rx="24" ry="9" transform="rotate(60 30 30)"/><ellipse cx="30" cy="30" rx="24" ry="9" transform="rotate(120 30 30)"/></g><circle cx="30" cy="30" r="4" fill="${c}"/></svg>`,
+    (c) => `<svg viewBox="0 0 64 48"><rect x="4" y="4" width="56" height="40" rx="8" ${S} stroke="${c}"/><path ${S} stroke="${c}" d="m14 18 8 6-8 6M28 32h14"/></svg>`,
+    (c) => `<svg viewBox="0 0 60 60"><g ${S} stroke="${c}"><circle cx="30" cy="30" r="9"/><path d="M30 6v8M30 46v8M6 30h8M46 30h8M13 13l6 6M41 41l6 6M13 47l6-6M41 19l6-6"/></g></svg>`,
+    (c) => `<svg viewBox="0 0 60 60"><path ${S} stroke="${c}" d="M33 4 12 34h16l-3 22 21-30H30z"/></svg>`,
+    (c) => `<svg viewBox="0 0 60 60"><path ${S} stroke="${c}" d="M30 6l6 16 18 1-14 11 5 18-15-10-15 10 5-18L6 23l18-1z"/></svg>`,
+    (c) => `<svg viewBox="0 0 80 30"><path ${S} stroke="${c}" d="M4 16c8-12 14 12 22 0s14 12 22 0 14 12 22 0"/></svg>`,
+    (c) => `<svg viewBox="0 0 60 60"><g ${S} stroke="${c}"><path d="M8 18 30 6l22 12v24L30 54 8 42z"/><path d="M8 18l22 12 22-12M30 30v24"/></g></svg>`,
+    (c) => `<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="20" ${S} stroke="${c}"/><circle cx="30" cy="30" r="7" fill="${c}"/></svg>`,
+    (c) => `<svg viewBox="0 0 80 40"><text x="40" y="28" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="22" fill="${c}">npm</text></svg>`,
+    (c) => `<svg viewBox="0 0 80 40"><text x="40" y="28" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="22" fill="${c}">=&gt;</text></svg>`,
+  ];
+  const SPOTS = [[4, 8], [16, 70], [30, 18], [8, 44], [44, 84], [36, 52], [56, 6], [92, 12], [84, 78], [70, 90], [96, 48], [62, 30], [24, 90], [2, 82], [78, 4], [50, 64]];
+  $("doodles").innerHTML = SPOTS.map(([x, y], i) => {
+    const s = 34 + ((i * 17) % 34);
+    return `<div class="dd" style="--x:${x}%;--y:${y}%;--s:${s}px;--d:${(i % 5) + 2};--t:${7 + (i % 6)}s;--delay:-${i * 0.7}s;--r0:${-12 + (i % 4) * 4}deg;--r1:${8 - (i % 3) * 5}deg">${SHAPES[i % SHAPES.length](C[i % C.length])}</div>`;
+  }).join("");
+
+  // parallax: doodles drift with the pointer
+  let raf = 0;
+  addEventListener("pointermove", (e) => {
+    if (calm) return;
+    const mx = (e.clientX / innerWidth - 0.5) * 2;
+    const my = (e.clientY / innerHeight - 0.5) * 2;
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      $("doodles").style.setProperty("--mx", (-mx * 6).toFixed(2));
+      $("doodles").style.setProperty("--my", (-my * 6).toFixed(2));
+      if (!focusField) look(e.clientX, e.clientY);
+    });
+  });
+  // tap a doodle to spin it
+  $("doodles").addEventListener("click", (e) => {
+    const d = e.target.closest(".dd");
+    if (!d) return;
+    d.classList.remove("spin"); d.offsetWidth; d.classList.add("spin");
+    setTimeout(() => d.classList.remove("spin"), 800);
+  });
+  // click the background for a colour burst
+  addEventListener("pointerdown", (e) => {
+    if (calm || e.target.closest(".login, button, input, a")) return;
+    for (let i = 0; i < 10; i++) {
+      const b = document.createElement("span");
+      b.className = "burst";
+      const a = (Math.PI * 2 * i) / 10, r = 50 + Math.random() * 50;
+      b.style.cssText = `left:${e.clientX - 6}px;top:${e.clientY - 6}px;background:${C[i % 5]};--bx:${Math.cos(a) * r}px;--by:${Math.sin(a) * r}px`;
+      document.body.appendChild(b);
+      setTimeout(() => b.remove(), 850);
+    }
+  });
+
+  // ---------------- the robot ----------------
+  const bot = $("bot");
+  const pupils = [[$("pL"), 88, 96], [$("pR"), 132, 96]];
+  let focusField = null;
+  function look(x, y) {
+    const box = bot.getBoundingClientRect();
+    const sx = box.width / 220, sy = box.height / 250;
+    pupils.forEach(([p, cx, cy]) => {
+      const ex = box.left + cx * sx, ey = box.top + cy * sy;
+      const ang = Math.atan2(y - ey, x - ex);
+      const dist = Math.min(6, Math.hypot(x - ex, y - ey) / 30);
+      p.style.transform = `translate(${Math.cos(ang) * dist}px, ${Math.sin(ang) * dist}px)`;
+    });
+  }
+  function lookAtTyping() {
+    const len = $("username").value.length;
+    const dx = -5 + Math.min(len, 18) / 18 * 10;
+    pupils.forEach(([p]) => (p.style.transform = `translate(${dx}px, 5px)`));
+  }
+  const setMouth = (d) => $("mouth").setAttribute("d", d);
+  const SMILE = "M98 120 Q110 130 122 120", SAD = "M98 126 Q110 116 122 126", O = "M104 122 Q110 132 116 122";
+
+  $("username").addEventListener("focus", () => { focusField = "u"; bot.classList.remove("cover", "peek"); lookAtTyping(); });
+  $("username").addEventListener("input", lookAtTyping);
+  $("password").addEventListener("focus", () => {
+    focusField = "p";
+    bot.classList.toggle("cover", $("password").type === "password");
+    bot.classList.toggle("peek", $("password").type === "text");
+  });
+  for (const id of ["username", "password"]) $(id).addEventListener("blur", () => setTimeout(() => {
+    if (!document.activeElement || !["username", "password", "showBtn"].includes(document.activeElement.id)) {
+      focusField = null;
+      bot.classList.remove("cover", "peek");
+    }
+  }, 50));
+  $("showBtn").addEventListener("click", () => {
+    const show = $("password").type === "password";
+    $("password").type = show ? "text" : "password";
+    $("showBtn").textContent = show ? "Hide" : "Show";
+    $("showBtn").setAttribute("aria-pressed", show);
+    bot.classList.toggle("peek", show);
+    bot.classList.toggle("cover", !show);
+    setMouth(show ? O : SMILE);
+    $("password").focus();
+  });
+
+  // ---------------- terminal ticker ----------------
+  const LINES = ["npm run learn", "git push origin main", "docker run -p 8080:4000 my-api", "kubectl get pods", "az webapp up --name mern-api", "aws s3 cp build/ s3://my-site", "grep ERROR app.log | wc -l", "node server.js"];
+  let li = 0, ci = 0, del = false;
+  function tick() {
+    const line = LINES[li];
+    $("tick").textContent = line.slice(0, ci);
+    if (!del && ci < line.length) { ci++; setTimeout(tick, 60); }
+    else if (!del) { del = true; setTimeout(tick, 1400); }
+    else if (ci > 0) { ci--; setTimeout(tick, 25); }
+    else { del = false; li = (li + 1) % LINES.length; setTimeout(tick, 300); }
+  }
+  if (calm) $("tick").textContent = LINES[0]; else tick();
+
+  // ---------------- log in ----------------
   $("form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const username = $("username").value.trim();
@@ -78,9 +314,20 @@
         body: JSON.stringify({ username, password }),
       });
       const data = await res.json().catch(() => ({}));
-      if (res.ok) { location.replace(next); return; }
+      if (res.ok) {
+        bot.classList.remove("cover", "peek", "sad");
+        bot.classList.add("happy");
+        setMouth("M94 118 Q110 136 126 118");
+        $("go").textContent = "Welcome!";
+        setTimeout(() => location.replace(next), calm ? 0 : 700);
+        return;
+      }
       $("msg").textContent = data.error || "Could not log in";
       $("password").value = "";
+      bot.classList.remove("sad"); bot.offsetWidth; bot.classList.add("sad");
+      setMouth(SAD);
+      $("card").classList.remove("shake"); $("card").offsetWidth; $("card").classList.add("shake");
+      setTimeout(() => { setMouth(SMILE); bot.classList.remove("sad"); }, 1800);
       $("password").focus();
     } catch {
       $("msg").textContent = "Can't reach the server. Is it running?";
