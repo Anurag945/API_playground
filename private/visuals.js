@@ -25,7 +25,11 @@ window.Visuals = (function () {
   };
   const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ICONS.box}</svg>`;
 
-  // ---------- shared player: Back / Play / Next / Restart ----------
+  const N = () => (window.Narrator && window.Narrator.ok ? window.Narrator : null);
+  const SPEAKER = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+  let players = 0;
+
+  // ---------- shared player: Back / Play / Next / Voice / Restart ----------
   function player(el, spec, engine, color) {
     el.innerHTML = `
       <div class="vis" style="--vc:${color}">
@@ -37,6 +41,7 @@ window.Visuals = (function () {
           <button type="button" class="vbtn main" data-v="play">Play</button>
           <button type="button" class="vbtn" data-v="next">Next</button>
           <span class="vis-count"></span>
+          ${N() ? `<button type="button" class="vbtn voice" data-v="voice" aria-pressed="false" title="Read each step aloud">${SPEAKER}<span>Voice off</span></button>` : ""}
           <button type="button" class="vbtn ghosty" data-v="restart">Restart</button>
         </div>
         <div class="vis-dots">${spec.steps.map((_, i) => `<button type="button" class="vdot" data-i="${i}" aria-label="Step ${i + 1}"></button>`).join("")}</div>
@@ -45,58 +50,81 @@ window.Visuals = (function () {
     const note = el.querySelector(".vis-note");
     const count = el.querySelector(".vis-count");
     const playBtn = el.querySelector('[data-v="play"]');
+    const voiceBtn = el.querySelector('[data-v="voice"]');
     const render = engine(stage, spec);
     const n = spec.steps.length;
-    let i = 0, timer = null;
+    const me = "vis" + ++players;
+    let i = 0, timer = null, playing = false;
+    const voiceOn = () => !!N() && N().isOn();
 
-    function go(k) {
+    function go(k, speakIt) {
       i = Math.max(0, Math.min(n - 1, k));
       render(i);
       note.innerHTML = spec.steps[i].note || "";
       count.textContent = `Step ${i + 1} of ${n}`;
       el.querySelectorAll(".vdot").forEach((d, j) => d.classList.toggle("on", j <= i));
+      if (speakIt && voiceOn()) N().speak(spec.steps[i].note || "", () => { if (playing) timer = setTimeout(advance, 450); }, me);
     }
     function stop() {
+      playing = false;
       clearTimeout(timer);
       timer = null;
       playBtn.textContent = i >= n - 1 ? "Replay" : "Play";
     }
-    function tick() {
-      const wait = calm ? 2600 : Math.min(6500, 2000 + (spec.steps[i].note || "").length * 32);
-      timer = setTimeout(() => {
-        if (i >= n - 1) return stop();
-        go(i + 1);
-        tick();
-      }, wait);
+    // with the voice on, the next step starts when the sentence ends; otherwise after a reading-time pause
+    function advance() {
+      if (!playing) return;
+      if (i >= n - 1) return stop();
+      go(i + 1, true);
+      if (!voiceOn()) wait();
+    }
+    function wait() {
+      const ms = calm ? 2600 : Math.min(6500, 2000 + (spec.steps[i].note || "").length * 32);
+      timer = setTimeout(advance, ms);
     }
     function play() {
-      if (timer) return stop();
-      if (i >= n - 1) go(0);
+      if (playing) { stop(); if (voiceOn()) N().stop(); return; }
+      playing = true;
       playBtn.textContent = "Pause";
-      tick();
+      go(i >= n - 1 ? 0 : i, true);
+      if (!voiceOn()) wait();
+    }
+    function drawVoice() {
+      if (!voiceBtn) return;
+      const on = voiceOn();
+      voiceBtn.setAttribute("aria-pressed", on);
+      voiceBtn.querySelector("span").textContent = on ? "Voice on" : "Voice off";
     }
     el.addEventListener("click", (e) => {
       const b = e.target.closest("[data-v],[data-i]");
       if (!b) return;
       const v = b.dataset.v;
       if (v === "play") return play();
+      if (v === "voice") {
+        clearTimeout(timer);
+        N().setOn(!voiceOn());
+        if (voiceOn()) go(i, true); // speaks now; if playing, moves on when it finishes
+        else if (playing) wait();   // voice off mid-play: fall back to timed steps
+        return;
+      }
       stop();
-      if (v === "back") go(i - 1);
-      else if (v === "next") go(i + 1);
-      else if (v === "restart") go(0);
-      else if (b.dataset.i) go(Number(b.dataset.i));
+      if (v === "back") go(i - 1, true);
+      else if (v === "next") go(i + 1, true);
+      else if (v === "restart") go(0, true);
+      else if (b.dataset.i) go(Number(b.dataset.i), true);
       playBtn.textContent = i >= n - 1 ? "Replay" : "Play";
     });
-    go(0);
+    addEventListener("narrator-change", drawVoice);
+    addEventListener("narrator-interrupt", (e) => { if (e.detail === me) stop(); }); // someone else started talking
+    drawVoice();
+    go(0, false);
   }
 
   // ---------- flow: boxes on a board, a packet travels between them ----------
   function flow(stage, spec) {
-    const narrow = stage.clientWidth < 560;
-    const ratio = narrow ? spec.mratio || (spec.ratio || 0.56) * 1.45 : spec.ratio || 0.56;
     const byId = Object.fromEntries(spec.nodes.map((nd) => [nd.id, nd]));
     stage.innerHTML = `
-      <div class="flow" style="padding-top:${ratio * 100}%">
+      <div class="flow">
         <svg class="flow-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           ${(spec.edges || []).map(([a, b]) => `<line data-e="${a}-${b}" x1="${byId[a].x}" y1="${byId[a].y}" x2="${byId[b].x}" y2="${byId[b].y}"/>`).join("")}
         </svg>
@@ -110,6 +138,18 @@ window.Visuals = (function () {
       </div>`;
     const packet = stage.querySelector(".fpacket");
     const nodes = Object.fromEntries([...stage.querySelectorAll(".fnode")].map((e) => [e.dataset.id, e]));
+
+    // Height follows the width, but never taller than ~half the window, so the caption and buttons stay in view
+    const board = stage.querySelector(".flow");
+    function size() {
+      const w = stage.clientWidth || 600;
+      const ratio = w < 560 ? spec.mratio || (spec.ratio || 0.56) * 1.45 : spec.ratio || 0.56;
+      const cap = Math.max(w < 560 ? 340 : 280, innerHeight * (w < 560 ? 0.6 : 0.46));
+      board.style.height = Math.round(Math.min(w * ratio, cap)) + "px";
+    }
+    size();
+    if (window.ResizeObserver) { const sizer = new ResizeObserver(size); sizer.observe(stage); }
+    addEventListener("resize", size);
 
     return (i) => {
       const st = spec.steps[i];

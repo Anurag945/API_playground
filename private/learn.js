@@ -6,6 +6,8 @@
   const SUBJECTS = window.SUBJECTS;
   await MP.init();
   const P = () => MP.load();
+  const N = () => (window.Narrator && window.Narrator.ok ? window.Narrator : null);
+  const SPEAKER = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
 
   function resolve() {
     const h = decodeURIComponent(location.hash.slice(1));
@@ -24,6 +26,7 @@
   }
 
   function draw() {
+    if (N()) N().stop(); // new lesson: stop any talking
     const { subject, chapter } = resolve();
     const idx = subject.chapters.indexOf(chapter);
     try { localStorage.setItem("mern-last", chapter.id); } catch { /* ignore */ }
@@ -49,6 +52,11 @@
       <div class="eyebrow">Lesson ${idx + 1} of ${subject.chapters.length}</div>
       <h2 class="ch-title">${esc(chapter.title)}</h2>
       ${chapter.tldr ? `<p class="tldr"><span>In one line</span>${chapter.tldr}</p>` : ""}
+      ${N() ? `<div class="voicebar">
+        <button type="button" class="btn listen" id="listenBtn" aria-pressed="false">${SPEAKER}<span>Listen to this lesson</span></button>
+        <label class="nv nv-toggle"><input type="checkbox" id="voiceAll"> Read animations, answers and feedback aloud</label>
+        ${N().controlsHTML()}
+      </div>` : ""}
 
       ${chapter.visual ? `<h3 class="part-title sm">Watch it work</h3><p class="part-lead">Press <b>Play</b>, or step through with <b>Next</b>.</p><div id="visual"></div>` : ""}
 
@@ -95,6 +103,7 @@
             : `<a class="btn go" href="/">Back to all subjects</a>`}
       </nav>`;
 
+    if (N()) setupVoice(chapter);
     if (chapter.visual) Visuals.mount($("visual"), chapter.visual, subject.color);
     und.forEach((x) => Practice.mount($("px-" + x.id), x, { done: !!P().c[x.id], onDone: complete, color: subject.color }));
     if (tasks.length) {
@@ -104,6 +113,27 @@
     if ((chapter.cards || []).length) Practice.cards($("cards"), chapter.cards, subject.color);
     challenges.forEach((c) => setupChallenge(subject, c));
     scrollTo(0, 0);
+  }
+
+  // ---------------- voice ----------------
+  function setupVoice(chapter) {
+    const btn = $("listenBtn"), all = $("voiceAll");
+    N().bindControls(btn.parentElement);
+    all.checked = N().isOn();
+    all.addEventListener("change", () => N().setOn(all.checked));
+    addEventListener("narrator-change", () => { if ($("voiceAll")) $("voiceAll").checked = N().isOn(); });
+    const label = (on) => {
+      btn.setAttribute("aria-pressed", on);
+      btn.querySelector("span").textContent = on ? "Stop listening" : "Listen to this lesson";
+    };
+    // what gets read: title, the one-liner, then each section's heading and text (code is skipped)
+    const script = [`Lesson: ${chapter.title}.`, chapter.tldr || "", ...chapter.lesson.map(([h, p]) => `${h}. ${p || ""}`)].join(" ");
+    btn.addEventListener("click", () => {
+      if (btn.getAttribute("aria-pressed") === "true") { N().stop(); label(false); return; }
+      label(true);
+      N().speak(script, () => label(false), "lesson");
+    });
+    addEventListener("narrator-interrupt", (e) => { if (e.detail === "lesson") label(false); });
   }
 
   function drawProgress(subject) {

@@ -41,6 +41,8 @@ window.Practice = (function () {
         el.querySelector(".px-state").textContent = "Done ✓";
         fb.className = "px-fb good";
         fb.innerHTML = msg;
+        // read the explanation aloud (without the code block) when the voice is on
+        if (window.Narrator && window.Narrator.isOn()) window.Narrator.speak(msg.split("<pre")[0], null, "feedback");
         opts.onDone && opts.onDone(ex.id);
       },
       miss(msg) {
@@ -257,6 +259,8 @@ window.Practice = (function () {
       if (!b) return;
       const on = b.getAttribute("aria-pressed") !== "true";
       b.setAttribute("aria-pressed", on);
+      const N = window.Narrator;
+      if (N && N.isOn()) on ? N.speak(list[Number(b.dataset.i)].a, null, "card") : N.stop();
     });
   }
 

@@ -271,6 +271,23 @@
 .vbtn:hover { border-color: #fff; }
 .vbtn.main { background: var(--vc); border-color: var(--vc); color: #17171f; min-width: 96px; }
 .vbtn.ghosty { margin-left: auto; background: transparent; }
+.vbtn.voice { display: inline-flex; align-items: center; gap: 6px; }
+.vbtn.voice[aria-pressed="true"] { background: #fff; color: #17171f; border-color: #fff; }
+
+/* ---------- voice bar on lesson pages ---------- */
+.voicebar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 14px 0 4px;
+  padding: 12px 14px; border-radius: 16px; background: var(--card); max-width: 900px;
+}
+.btn.listen { display: inline-flex; align-items: center; gap: 8px; background: var(--sc); color: var(--sk); }
+.btn.listen[aria-pressed="true"] { background: var(--dark); color: #fff; }
+.nv { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--soft); }
+.nv select {
+  min-height: 38px; max-width: 220px; padding: 4px 8px; border-radius: 10px; border: 2px solid var(--line);
+  background: var(--bg); color: var(--ink); font: 14px "Inter", sans-serif;
+}
+.nv-toggle { color: var(--ink); cursor: pointer; }
+.nv-toggle input { width: 20px; height: 20px; accent-color: var(--sc); }
 .vis-count { color: #b9b9c8; font-size: 14px; }
 .vis-dots { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
 .vdot { width: 28px; height: 10px; border-radius: 6px; border: 0; background: #3a3a4c; cursor: pointer; padding: 0; }
@@ -299,7 +316,7 @@
 .fnode.bad .fbadge { background: #ff3b5c; color: #fff; }
 .fnode.hide { opacity: 0; transform: translate(-50%, -50%) scale(.6); pointer-events: none; }
 .fpacket {
-  position: absolute; transform: translate(-50%, -160%); z-index: 3; white-space: nowrap; max-width: 46%;
+  position: absolute; transform: translate(-50%, calc(-100% - clamp(24px, 3.2vw, 36px))); z-index: 3; white-space: nowrap; max-width: 46%;
   overflow: hidden; text-overflow: ellipsis;
   padding: 5px 12px; border-radius: 999px; color: #17171f; font: 600 13px var(--mono);
   box-shadow: 0 4px 14px rgba(0,0,0,.4);
